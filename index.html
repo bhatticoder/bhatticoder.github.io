@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pocket-Desk: control your Windows PC from your phone</title>
+<meta name="description" content="Control your Windows PC from any phone browser, from anywhere. No phone app, no port forwarding, no account. Free beta.">
+<meta property="og:title" content="Pocket-Desk: your Windows PC in your pocket">
+<meta property="og:description" content="Control your Windows PC from any phone browser, from anywhere. Free beta for Windows 10 and 11.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0B0D10">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+:root {
+  --canvas: #0B0D10; --surface: #12161C; --surface-2: #181D24; --surface-3: #202631;
+  --hairline: rgba(255,255,255,.08); --hairline-strong: rgba(255,255,255,.14);
+  --text: #E6E9EE; --text-2: #9AA3AF; --text-3: #6B7480;
+  --accent: #3B82F6; --accent-hover: #2F6FDB; --accent-soft: rgba(59,130,246,.14);
+  --ok: #10B981; --warn: #F59E0B;
+  --sans: 'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  --mono: 'JetBrains Mono', 'Cascadia Mono', Consolas, ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--canvas); color: var(--text); font: 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+img, svg { display: block; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* nav */
+nav { position: sticky; top: 0; z-index: 10; background: rgba(11,13,16,.82); backdrop-filter: blur(10px); border-bottom: 1px solid var(--hairline); }
+nav .wrap { display: flex; align-items: center; gap: 24px; height: 60px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; text-decoration: none; }
+.brand img { width: 28px; height: 28px; }
+.badge { font: 600 11px/1 var(--mono); color: var(--accent); background: var(--accent-soft); padding: 4px 7px; border-radius: 99px; letter-spacing: .04em; }
+nav .links { margin-left: auto; display: flex; gap: 22px; font-size: 14px; color: var(--text-2); }
+nav .links a { text-decoration: none; }
+nav .links a:hover { color: var(--text); }
+
+/* buttons */
+.btn { display: inline-flex; align-items: center; gap: 10px; padding: 13px 20px; border-radius: 10px; font-weight: 600; text-decoration: none; border: 1px solid transparent; transition: background .15s, border-color .15s; }
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-ghost { border-color: var(--hairline-strong); color: var(--text); }
+.btn-ghost:hover { background: var(--surface-2); }
+.btn:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* hero */
+.hero { padding: 72px 0 56px; }
+.hero .wrap { display: grid; grid-template-columns: 1.1fr .9fr; gap: 48px; align-items: center; }
+h1 { font-size: clamp(36px, 5.4vw, 58px); line-height: 1.08; letter-spacing: -.025em; margin: 18px 0 18px; }
+h1 span { color: var(--accent); }
+.lead { font-size: 18px; color: var(--text-2); max-width: 34em; margin: 0 0 28px; }
+.cta { display: flex; flex-wrap: wrap; gap: 12px; }
+.meta { margin-top: 16px; font-size: 13px; color: var(--text-3); }
+.meta b { color: var(--text-2); font-weight: 500; }
+
+/* phone mockup */
+.phone { justify-self: center; width: 270px; aspect-ratio: 9 / 19; border-radius: 38px; padding: 10px; background: linear-gradient(160deg, #2a313c, #11151b); box-shadow: 0 40px 80px -30px rgba(59,130,246,.35), 0 0 0 1px var(--hairline-strong); }
+.screen { position: relative; height: 100%; border-radius: 30px; overflow: hidden; background: var(--surface); display: flex; flex-direction: column; }
+.bar { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px 8px; font: 600 11px var(--mono); color: var(--text-2); }
+.live { display: flex; align-items: center; gap: 6px; color: var(--ok); }
+.live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px rgba(16,185,129,.2); }
+.desk { margin: 6px 10px; aspect-ratio: 16 / 10; border-radius: 8px; background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 55%, #60a5fa 100%); position: relative; overflow: hidden; }
+.desk .win { position: absolute; left: 10%; top: 14%; width: 62%; height: 58%; background: rgba(15,23,42,.86); border-radius: 4px; box-shadow: 0 6px 16px rgba(0,0,0,.35); }
+.desk .win::before { content: ""; display: block; height: 9px; background: rgba(255,255,255,.12); border-radius: 4px 4px 0 0; }
+.desk .win i { display: block; height: 4px; margin: 6px 8px 0; border-radius: 2px; background: rgba(255,255,255,.22); }
+.desk .win i:nth-child(2) { width: 60%; } .desk .win i:nth-child(3) { width: 75%; background: rgba(96,165,250,.6); }
+.desk .task { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: rgba(15,23,42,.8); }
+.cursor { position: absolute; left: 66%; top: 58%; width: 18px; height: 18px; border-radius: 50%; border: 2px solid #fff; background: rgba(255,255,255,.25); animation: tap 2.4s ease-in-out infinite; }
+@keyframes tap { 0%,100% { transform: translate(0,0) scale(1); } 45% { transform: translate(-46px,-22px) scale(1); } 55% { transform: translate(-46px,-22px) scale(.7); } }
+@media (prefers-reduced-motion: reduce) { .cursor { animation: none; } html { scroll-behavior: auto; } }
+.keys { margin-top: auto; padding: 12px 10px 16px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.keys span { font: 600 10px var(--mono); color: var(--text-2); background: var(--surface-3); border-radius: 6px; padding: 9px 0; text-align: center; }
+.code { margin: 14px 10px 0; padding: 12px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--hairline); text-align: center; }
+.code small { display: block; font-size: 10px; color: var(--text-3); text-transform: uppercase; letter-spacing: .08em; }
+.code b { font: 700 22px var(--mono); letter-spacing: .14em; }
+
+/* sections */
+section { padding: 72px 0; border-top: 1px solid var(--hairline); }
+h2 { font-size: clamp(26px, 3.4vw, 36px); letter-spacing: -.02em; line-height: 1.15; margin: 0 0 12px; }
+.sub { color: var(--text-2); margin: 0 0 40px; max-width: 40em; }
+.grid { display: grid; gap: 16px; grid-template-columns: repeat(3, 1fr); }
+.card { background: var(--surface); border: 1px solid var(--hairline); border-radius: 14px; padding: 22px; }
+.card .ic { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); margin-bottom: 14px; }
+.card h3 { margin: 0 0 6px; font-size: 17px; }
+.card p { margin: 0; color: var(--text-2); font-size: 15px; }
+
+.steps { counter-reset: s; display: grid; gap: 16px; grid-template-columns: repeat(3, 1fr); }
+.step { position: relative; padding: 22px 22px 22px 22px; border-radius: 14px; background: var(--surface); border: 1px solid var(--hairline); }
+.step::before { counter-increment: s; content: counter(s); display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; font: 700 14px var(--mono); background: var(--accent); color: #fff; margin-bottom: 14px; }
+.step h3 { margin: 0 0 6px; font-size: 17px; }
+.step p { margin: 0; color: var(--text-2); font-size: 15px; }
+
+/* download */
+.dl { display: grid; grid-template-columns: 1.2fr .8fr; gap: 20px; align-items: start; }
+.dl .card { padding: 28px; }
+.req { list-style: none; padding: 0; margin: 18px 0 0; display: grid; gap: 10px; }
+.req li { display: flex; gap: 10px; color: var(--text-2); font-size: 15px; }
+.req li .i { color: var(--ok); width: 18px; height: 18px; margin-top: 3px; }
+.note { border-left: 3px solid var(--warn); background: rgba(245,158,11,.07); padding: 14px 16px; border-radius: 0 10px 10px 0; font-size: 14px; color: var(--text-2); }
+.note b { color: var(--text); }
+.hash { margin-top: 14px; font: 12px/1.5 var(--mono); color: var(--text-3); word-break: break-all; }
+
+/* faq */
+details { background: var(--surface); border: 1px solid var(--hairline); border-radius: 12px; padding: 0 20px; margin-bottom: 10px; }
+summary { cursor: pointer; list-style: none; padding: 18px 0; font-weight: 600; display: flex; justify-content: space-between; gap: 16px; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: "+"; color: var(--text-3); font: 400 22px/1 var(--sans); }
+details[open] summary::after { content: "–"; }
+details p { margin: 0 0 18px; color: var(--text-2); }
+
+footer { border-top: 1px solid var(--hairline); padding: 32px 0 48px; color: var(--text-3); font-size: 14px; }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; }
+footer a { color: var(--text-2); }
+
+@media (max-width: 860px) {
+  .hero .wrap, .dl { grid-template-columns: 1fr; }
+  .grid, .steps { grid-template-columns: 1fr; }
+  .hero { padding-top: 40px; }
+  nav .links { display: none; }
+  nav .btn { margin-left: auto; }
+  section { padding: 56px 0; }
+}
+@media (min-width: 861px) { nav .btn { display: none; } }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 12v6M9 15l3 3 3-3"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/></symbol>
+  <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 2v6M15 2v6M6 8h12v3a6 6 0 0 1-12 0zM12 17v5"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-gh" viewBox="0 0 24 24"><path d="M9 19c-4 1.5-4-2-6-2.5M15 21v-3.5a3 3 0 0 0-.9-2.3c3-.3 6-1.5 6-6.5a5 5 0 0 0-1.4-3.5 4.6 4.6 0 0 0-.1-3.5s-1.1-.3-3.6 1.4a12.4 12.4 0 0 0-6.5 0C6 1.4 4.9 1.7 4.9 1.7a4.6 4.6 0 0 0-.1 3.5A5 5 0 0 0 3.4 8.7c0 5 3 6.2 6 6.5a3 3 0 0 0-.9 2.3V21"/></symbol>
+</svg>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#"><img src="favicon.svg" alt=""> Pocket-Desk <span class="badge">BETA</span></a>
+    <div class="links">
+      <a href="#features">Features</a>
+      <a href="#how">How it works</a>
+      <a href="#download">Download</a>
+      <a href="#faq">FAQ</a>
+    </div>
+    <a class="btn btn-primary" href="#download" style="padding:9px 14px;font-size:14px">Download</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <span class="badge">FREE BETA · WINDOWS 10 &amp; 11</span>
+      <h1>Your Windows PC,<br><span>in your pocket.</span></h1>
+      <p class="lead">Control your computer from any phone browser, from anywhere: home Wi-Fi, another city, or mobile data. Nothing to install on the phone. No port forwarding, no account.</p>
+      <div class="cta">
+        <a class="btn btn-primary" href="#download"><svg class="i"><use href="#i-down"/></svg> Download for Windows</a>
+        <a class="btn btn-ghost" href="#how">See how it works</a>
+      </div>
+      <p class="meta"><b>Free during beta.</b> One installer, about 46 MB. No admin rights needed.</p>
+    </div>
+
+    <div class="phone" role="img" aria-label="A phone showing a live Windows desktop controlled by touch">
+      <div class="screen">
+        <div class="bar"><span>Pocket-Desk</span><span class="live">LIVE</span></div>
+        <div class="desk">
+          <div class="win"><i></i><i></i><i></i></div>
+          <div class="task"></div>
+          <div class="cursor"></div>
+        </div>
+        <div class="code"><small>Pairing code</small><b>482 913</b></div>
+        <div class="keys"><span>Ctrl</span><span>Alt</span><span>Tab</span><span>Esc</span><span>Win</span><span>⌫</span><span>⏎</span><span>⌨</span></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section id="features">
+  <div class="wrap">
+    <h2>Everything you need, nothing you don't</h2>
+    <p class="sub">Pocket-Desk runs quietly in the Windows tray. When you need your PC, open a link on your phone and you're in.</p>
+    <div class="grid">
+      <div class="card"><div class="ic"><svg class="i"><use href="#i-phone"/></svg></div><h3>No phone app</h3><p>Works in Chrome, Edge or Safari on any phone. Touch and trackpad modes, pinch-zoom, keyboard and shortcut keys.</p></div>
+      <div class="card"><div class="ic"><svg class="i"><use href="#i-globe"/></svg></div><h3>Works from anywhere</h3><p>A secure HTTPS link reaches your PC over mobile data or any Wi-Fi. No router settings to change.</p></div>
+      <div class="card"><div class="ic"><svg class="i"><use href="#i-file"/></svg></div><h3>Send and get files</h3><p>Upload from your phone to the PC, or download any of your documents to the phone.</p></div>
+      <div class="card"><div class="ic"><svg class="i"><use href="#i-users"/></svg></div><h3>Guest workstations</h3><p>Give someone their own isolated Windows desktop on your PC, with a RAM limit and a shared folder, while you keep working.</p></div>
+      <div class="card"><div class="ic"><svg class="i"><use href="#i-plug"/></svg></div><h3>Back after power cuts</h3><p>Starts with Windows and reconnects by itself when the power and the internet come back.</p></div>
+      <div class="card"><div class="ic"><svg class="i"><use href="#i-lock"/></svg></div><h3>Private by design</h3><p>Every connection needs a 6-digit pairing code, wrong guesses get locked out, and you can end any session with one tap.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <h2>Up and running in two minutes</h2>
+    <p class="sub">No technical setup. If you can install an app, you can use Pocket-Desk.</p>
+    <div class="steps">
+      <div class="step"><h3>Install on your PC</h3><p>Download and run the installer. Pocket-Desk appears in the tray, next to the clock.</p></div>
+      <div class="step"><h3>Scan the QR code</h3><p>Click the tray icon › <em>Open dashboard</em>, then scan the QR code with your phone's camera.</p></div>
+      <div class="step"><h3>Enter the code</h3><p>Type the 6-digit pairing code and your PC's screen appears on your phone. That's it.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="download">
+  <div class="wrap">
+    <h2>Download the beta</h2>
+    <p class="sub">The beta is free. Try it, break it, and tell us what to fix.</p>
+    <div class="dl">
+      <div class="card">
+        <a class="btn btn-primary" href="https://github.com/bhatticoder/pocket-desk-site/releases/latest/download/PocketDesk-Setup.exe"><svg class="i"><use href="#i-down"/></svg> Download PocketDesk-Setup.exe</a>
+        <ul class="req">
+          <li><svg class="i"><use href="#i-check"/></svg> Windows 10 or 11 (64-bit)</li>
+          <li><svg class="i"><use href="#i-check"/></svg> No admin rights and nothing else to install</li>
+          <li><svg class="i"><use href="#i-check"/></svg> Any phone with a modern browser. No phone app needed</li>
+          <li><svg class="i"><use href="#i-check"/></svg> Guest workstations need Windows 10/11 Pro, Enterprise or Education</li>
+        </ul>
+        <p class="hash">Version 1.0.0 · SHA-256 on the <a href="https://github.com/bhatticoder/pocket-desk-site/releases/latest">release page</a></p>
+      </div>
+      <div class="note">
+        <b>Windows may warn you the first time.</b> The beta installer isn't code-signed yet, so Windows SmartScreen can show <em>"Windows protected your PC"</em>. Click <b>More info › Run anyway</b>. To uninstall, use <em>Settings › Apps › Installed apps</em>.
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <h2>Questions</h2>
+    <p class="sub">Something not answered here? <a href="https://github.com/bhatticoder/pocket-desk-site/issues">Ask or report a bug</a>.</p>
+    <details><summary>Do I need to install an app on my phone?</summary><p>No. Pocket-Desk runs in your phone's browser. You only install it on the Windows PC you want to control.</p></details>
+    <details><summary>Does it work on mobile data, away from home?</summary><p>Yes. Pocket-Desk creates a secure HTTPS link to your PC that works from any network. Your PC needs to be on and connected to the internet.</p></details>
+    <details><summary>Why does my link change after a restart?</summary><p>The free beta uses a free temporary link that changes when the PC restarts. Open the dashboard on the PC to get the new link and QR code. A permanent link is coming in a later version.</p></details>
+    <details><summary>Can someone else get into my PC?</summary><p>Only someone who has your current link <em>and</em> pairing code. Codes are random, repeated wrong guesses are blocked, and you can end any session from the dashboard. Share the link only with people you trust.</p></details>
+    <details><summary>Can I turn my PC on from the phone?</summary><p>Not yet. Your PC has to be on. Pocket-Desk starts automatically with Windows, so it is ready again as soon as your PC is back on after a power cut.</p></details>
+    <details><summary>Is it really free?</summary><p>Yes, during the beta. We'd love your feedback in return.</p></details>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 Pocket-Desk · Beta</span>
+    <span><a href="https://github.com/bhatticoder/pocket-desk-site/issues">Feedback &amp; bug reports</a></span>
+  </div>
+</footer>
+
+</body>
+</html>
